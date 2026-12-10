@@ -2,54 +2,113 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HMR family site</title>
-<link rel="stylesheet" href="https://hmrfamily.life/x/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>chee.to | In appreciation of the cheese curl</title>
+<meta name="description" content="One cheese curl, in very high definition. Turn it, zoom in, admire it.">
+<meta name="theme-color" content="#140c06">
+<style>
+html,body{margin:0;height:100%;background:#140c06;color:#fbe7c8;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+.cap{position:fixed;left:0;right:0;top:max(22px,env(safe-area-inset-top));text-align:center;pointer-events:none}
+.cap h1{margin:0;font:600 clamp(1.6rem,4.5vw,2.6rem)/1.1 Georgia,"Iowan Old Style",serif;letter-spacing:.01em;color:#ffd9a0}
+.cap p{margin:6px 0 0;color:#d9b48a;font-size:.95rem}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.bar button{font:600 .88rem/1 system-ui,sans-serif;color:#2a1606;background:#ffcf8a;border:0;border-radius:999px;padding:11px 16px;min-height:44px;cursor:pointer}
+.bar button[aria-pressed="false"]{background:rgba(255,207,138,.18);color:#ffcf8a;box-shadow:inset 0 0 0 1.5px rgba(255,207,138,.6)}
+.bar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.src{position:fixed;left:0;right:0;bottom:max(46px,calc(env(safe-area-inset-bottom) + 46px));text-align:center;font-size:.72rem;color:#a98a66;margin:0}.src a{color:#d9b48a}
+.facts{position:fixed;left:50%;transform:translateX(-50%);bottom:max(140px,calc(env(safe-area-inset-bottom) + 140px));max-width:min(92vw,520px);text-align:center;color:#f1d3a8;font-style:italic;font-family:Georgia,serif;min-height:1.5em;transition:opacity .6s}
+</style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="hero">
-  <div class="wrap">
-    <p class="eyebrow" id="f-d"></p>
-    <h1 id="f-t">Loading</h1>
-    <p class="lead" id="f-p"></p>
-    <p><span class="tag">Idea stage: help us shape it</span></p>
-  </div>
-</header>
-<main id="main">
-  <section class="wrap">
-    <div class="idea">
-      <h2>What this could be</h2>
-      <p id="f-sub"></p><ul id="f-b"></ul>
-    </div>
-    <div class="idea">
-      <h2>Help us build it</h2>
-      <p>This site is a starting point. What happens next depends on you. Use the buttons along the bottom of the page, or select any text to send us a note about it.</p>
-      <div class="steps">
-        <div><b>Design</b><br>Change how this page looks, then tell us what you like.</div>
-        <div><b>Speak here</b><br>Say your idea out loud. It turns into text and comes straight to us.</div>
-        <div><b>React</b><br>Pick a feeling and point at the part of the page that caused it.</div>
-        <div><b>Want to build this?</b><br>If you want to build this idea with us, or own it, tell us.</div>
-      </div>
-    </div>
-    <div class="idea">
-      <h2>Who we are</h2>
-      <p><span class="f-d2"></span> is part of the <a href="https://hmrfamily.life/#experiment">HMR experiment</a>: a test bed of websites started by one person working with AI. The <a href="https://hmrfamily.life/">HMR family</a> sites are always free, forever. Experiment sites are ideas we are testing in the open. We will never ask you for money. If you want to support an idea, or want to buy something we make here, you are welcome to offer, and we will listen.</p>
-    </div>
-  </section>
-</main>
-<footer>
-  <div class="wrap">
-    <p><a class="btn" href="https://hmrfamily.life/">See all our sites</a> <a class="btn" href="https://claudebomb.com/">Key partner: claudebomb.com</a></p>
-    
-  </div>
-</footer>
-<div id="picker"></div>
-<script src="https://hmrfamily.life/x/site.js"></script>
-<script src="https://hmrfamily.life/x/app.js"></script>
-<script src="https://hmrfamily.life/x/hmr-dock.js?v=6.4.1" data-tier="experiment" data-design=".pk-open" data-design-panel=".pk-panel" defer></script>
-<script src="https://hmrfamily.life/x/hmr-aud.js?v=1" defer></script>
-<link rel="stylesheet" href="https://elevat.ing/css/gate.css?v=8">
-<script src="https://elevat.ing/js/gate.js?v=8"></script>
+<canvas id="c" aria-label="A cheese curl in 3D. Drag to turn it, pinch or scroll to zoom."></canvas>
+<div class="cap"><h1>The Cheese Curl</h1><p>Drag to turn it. Pinch or scroll to look closer.</p></div>
+<p class="facts" aria-live="polite"></p>
+<p class="src">Sources: <a href="https://patents.google.com/patent/US4869911">US patent 4,869,911</a> on how extruded corn expands; <a href="https://www.encyclopedia.com/manufacturing/news-wires-white-papers-and-books/cheese-curl">Encyclopedia.com, Cheese Curl</a>.</p>
+<div class="bar"><button id="spin" aria-pressed="true">Slow turn</button><button id="dust" aria-pressed="true">Cheese dust</button><button id="new">Another curl</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var T = THREE, cv = document.getElementById('c'), R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 0.9; R.shadowMap.enabled = true;
+  var S = new T.Scene(); S.background = new T.Color(0x140c06); S.fog = new T.Fog(0x140c06, 11, 22);
+  var C = new T.PerspectiveCamera(35, 1, 0.01, 50); C.position.set(0, 0.6, 6.2);
+  S.add(new T.HemisphereLight(0xfff1dc, 0x3a1d08, 0.55));
+  var key = new T.DirectionalLight(0xfff0d8, 2.2); key.position.set(3, 4, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); S.add(key);
+  var rim = new T.DirectionalLight(0xffb060, 1.6); rim.position.set(-4, 1, -3); S.add(rim);
+  var fill = new T.PointLight(0xff9a3c, 0.8, 12); fill.position.set(0, -2, 3); S.add(fill);
+  var floor = new T.Mesh(new T.CircleGeometry(4, 64), new T.ShadowMaterial({ opacity: 0.35 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.25; floor.receiveShadow = true; S.add(floor);
+
+  // value noise in 3D, layered: the puffed, cratered surface of extruded corn
+  function hash(x, y, z) { var h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); }
+  function vn(x, y, z) { var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+    function L(a, b, t) { return a + (b - a) * t; }
+    return L(L(L(hash(xi, yi, zi), hash(xi + 1, yi, zi), u), L(hash(xi, yi + 1, zi), hash(xi + 1, yi + 1, zi), u), v), L(L(hash(xi, yi, zi + 1), hash(xi + 1, yi, zi + 1), u), L(hash(xi, yi + 1, zi + 1), hash(xi + 1, yi + 1, zi + 1), u), v), w); }
+  function fbm(x, y, z) { var a = 0, f = 1, s = 0.5; for (var o = 0; o < 5; o++) { a += s * vn(x * f, y * f, z * f); f *= 2.03; s *= 0.5; } return a; }
+
+  var curl = null, seed = 1, PORT = false;
+  function make() {
+    if (curl) { S.remove(curl); curl.geometry.dispose(); }
+    seed = Math.random() * 100;
+    var r = function (k) { return hash(seed, k, 3.1) * 2 - 1; };
+    var pts = []; for (var i = 0; i <= 6; i++) { var t = i / 6; pts.push(new T.Vector3((t - 0.5) * 3.6 + r(i) * 0.15, Math.sin(t * Math.PI * (1.2 + r(9) * 0.4)) * (0.55 + r(8) * 0.3) + r(i + 20) * 0.12, Math.sin(t * Math.PI * 2 + r(7)) * 0.35)); }
+    var spine = new T.CatmullRomCurve3(pts), SEG = 420, RAD = 96, g = new T.TubeGeometry(spine, SEG, 0.33, RAD, false);
+    var pos = g.attributes.position, nor = g.attributes.normal, col = new Float32Array(pos.count * 3), P = new T.Vector3(), N = new T.Vector3(), c = new T.Color();
+    for (var k = 0; k < pos.count; k++) {
+      var ring = Math.floor(k / (RAD + 1)), tt = ring / SEG; P.fromBufferAttribute(pos, k); N.fromBufferAttribute(nor, k);
+      var taper = Math.pow(Math.sin(Math.min(1, Math.max(0, tt)) * Math.PI), 0.38) * (0.82 + 0.25 * vn(tt * 6 + seed, 0, 0)), center = spine.getPointAt(Math.min(1, tt)), off = P.clone().sub(center).multiplyScalar(taper);
+      P.copy(center).add(off);
+      var q = P.clone().multiplyScalar(3.2).addScalar(seed), lump = fbm(q.x, q.y, q.z), pit = Math.max(0, 0.62 - fbm(q.x * 3.1, q.y * 3.1, q.z * 3.1)) * 0.9, grain = vn(P.x * 38, P.y * 38, P.z * 38);
+      var d = (lump - 0.5) * 0.36 - pit * 0.22 + grain * 0.018; P.addScaledVector(N, d * taper);
+      pos.setXYZ(k, P.x, P.y, P.z);
+      var shade = 0.78 + lump * 0.32 - pit * 0.5, spk = grain > 0.86 ? 1.18 : grain < 0.12 ? 0.85 : 1;
+      c.setRGB(Math.min(1, 0.98 * shade * spk), Math.min(1, 0.45 * shade * spk + pit * 0.05), 0.06 * shade + 0.015).convertSRGBToLinear(); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
+    var mat = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.9, sheen: new T.Color(0x6a4210) });
+    curl = new T.Mesh(g, mat); curl.rotation.z = PORT ? 1.0 : 0; curl.castShadow = true; curl.receiveShadow = true; S.add(curl);
+    var cap = function (tt) { var m = new T.Mesh(new T.SphereGeometry(0.06, 16, 12), mat); m.position.copy(spine.getPointAt(tt)); curl.add(m); m.position.sub(curl.position); };
+  }
+  make();
+
+  // cheese dust: drifting motes of orange powder
+  var DN = 900, dg = new T.BufferGeometry(), dp = new Float32Array(DN * 3), dv = [];
+  for (var i = 0; i < DN; i++) { dp[i * 3] = (Math.random() - 0.5) * 6; dp[i * 3 + 1] = (Math.random() - 0.5) * 3; dp[i * 3 + 2] = (Math.random() - 0.5) * 3; dv.push(0.02 + Math.random() * 0.05); }
+  dg.setAttribute('position', new T.BufferAttribute(dp, 3));
+  var dust = new T.Points(dg, new T.PointsMaterial({ color: new T.Color(0xff8a1c).convertSRGBToLinear(), size: 0.022, transparent: true, opacity: 0.75, depthWrite: false })); S.add(dust);
+
+  // orbit by hand: drag to turn, wheel or pinch to zoom
+  var yaw = 0.3, pitch = 0.15, dist = 6.2, vyaw = 0, drag = null, pts = {}, spin = true;
+  cv.addEventListener('pointerdown', function (e) { pts[e.pointerId] = [e.clientX, e.clientY]; drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', function (e) { if (!pts[e.pointerId]) return; var ids = Object.keys(pts);
+    if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); pts[e.pointerId] = [e.clientX, e.clientY]; a = pts[ids[0]]; b = pts[ids[1]]; var d1 = Math.hypot(a[0] - b[0], a[1] - b[1]); dist = Math.max(1.4, Math.min(10, dist * d0 / Math.max(1, d1))); return; }
+    var dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY]; pts[e.pointerId] = drag; yaw -= dx * 0.008; vyaw = -dx * 0.008; pitch = Math.max(-1.2, Math.min(1.2, pitch + dy * 0.006)); });
+  function up(e) { delete pts[e.pointerId]; }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); dist = Math.max(1.4, Math.min(10, dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+
+  var bs = document.getElementById('spin'), bd = document.getElementById('dust');
+  bs.onclick = function () { spin = !spin; bs.setAttribute('aria-pressed', spin); };
+  bd.onclick = function () { dust.visible = !dust.visible; bd.setAttribute('aria-pressed', dust.visible); };
+  document.getElementById('new').onclick = make;
+
+  var FACTS = ['Every curl is different. No two come out of the die the same.', 'The puff is steam: as the cornmeal leaves the die, some of its water flashes to vapor and the dough expands.', 'The cheese is all on the outside. The powder goes on after the curl is made and dried.', 'Cheese curls have been a popular American snack since the 1950s.', 'Turn it slowly. There is no wrong angle on a cheese curl.'];
+  var fe = document.querySelector('.facts'), fi = 0; function fact() { fe.style.opacity = 0; setTimeout(function () { fe.textContent = FACTS[fi++ % FACTS.length]; fe.style.opacity = 1; }, 600); } fact(); setInterval(fact, 7000);
+
+  function size() { var w = innerWidth, h = innerHeight; R.setSize(w, h, false); C.aspect = w / h; C.updateProjectionMatrix(); PORT = w < h * 0.9; if (PORT) dist = Math.max(dist, 9.6); if (curl) curl.rotation.z = PORT ? 1.0 : 0; }
+  addEventListener('resize', size); size();
+  var last = performance.now(), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!drag || !Object.keys(pts).length) { if (spin && !reduce) yaw += dt * 0.25; yaw += vyaw; vyaw *= 0.92; }
+    C.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 0.2, Math.cos(yaw) * Math.cos(pitch) * dist); C.lookAt(0, 0, 0);
+    if (curl && !reduce) curl.position.y = Math.sin(now / 1600) * 0.06;
+    if (dust.visible) { var a = dg.attributes.position.array; for (var i = 0; i < DN; i++) { a[i * 3 + 1] -= dv[i] * dt; a[i * 3] += Math.sin(now / 1000 + i) * 0.0008; if (a[i * 3 + 1] < -1.3) a[i * 3 + 1] = 1.5; } dg.attributes.position.needsUpdate = true; }
+    R.render(S, C); requestAnimationFrame(loop); })(last);
+})();
+</script>
+<script src="https://hmrfamily.life/x/hmr-dock.js?v=6.12.5" data-tier="experiment" defer></script>
+<link rel="stylesheet" href="https://elevat.ing/css/gate.css?v=31">
+<script src="https://elevat.ing/js/gate-v29.js?v=1"></script>
 </body>
 </html>
